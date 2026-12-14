@@ -19,6 +19,6 @@
   </div>
 </div>
 {% if active_tab == 'members' %}{% include 'teacher/members.html' %}
-{% elif active_tab == 'dashboard' %}{% include 'teacher/overview.html' %}
+{% elif active_tab == 'dashboard' %}<div id="teacher-overview" data-refresh-url="{{ url_for('teacher.overview_partial', class_id=selected_class_id or '') }}">{% include 'teacher/overview.html' %}</div>
 {% else %}{% include 'teacher/analysis.html' %}<script src="{{ url_for('static', filename='handwriting-teacher.js', v='20261115f') }}" defer></script><script src="{{ url_for('static', filename='creation-teacher.js', v='20261115d') }}" defer></script>{% endif %}
 {% endblock %}

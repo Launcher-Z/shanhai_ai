@@ -115,6 +115,23 @@ def dashboard():
                            curations=teacher_data.curations(class_id, digit, analysis_lesson_id) if tab == "analysis" else {})
 
 
+@teacher.get("/overview")
+@teacher_required
+def overview_partial():
+    classes = classroom.list_classes()
+    chosen = request.args.get("class_id", "")
+    selected = next((c for c in classes if str(c["id"]) == chosen), None)
+    if chosen and selected is None:
+        abort(404)
+    class_id = selected["id"] if selected else None
+    scope = teacher_data.load_scope(class_id)
+    rows = teacher_data.matrix(scope)
+    overview_cols = teacher_data.overview_columns(scope, rows)
+    return render_template("teacher/overview.html", scope=scope,
+                           selected_class_id=class_id, rows=rows,
+                           overview_cols=overview_cols)
+
+
 @teacher.get("/students/<int:student_id>/workspace")
 @teacher_required
 def student_workspace(student_id):

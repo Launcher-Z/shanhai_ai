@@ -350,6 +350,18 @@ def find_record(db, student_id, activity_id):
         record['answers']['final-reflection'] = json.dumps(reflection, ensure_ascii=False)
         record['definition'] = latest
         record['stage_states'] = empty_record(student_id, activity_id, latest)['stage_states']
+    # 7.1 T1/T2 均未提交且尚未作答 weighted-input 的旧草稿，无缝将 weighted-input 迁至 T2；已提交快照保持原样。
+    if (activity_id == "lesson-7-task-1"
+            and record["definition"]["version"] < 3
+            and not record["answers"].get("weighted-input")
+            and not record["stage_states"]["input"]["submitted"]
+            and not record["stage_states"]["baseline"]["submitted"]):
+        latest = definition_for(activity_id)
+        latest_sections = {s["id"]: s for s in latest["sections"]}
+        for section in record["definition"]["sections"]:
+            if section["id"] in {"input", "baseline"}:
+                section["questions"] = deepcopy(latest_sections[section["id"]]["questions"])
+        record["definition"]["version"] = max(record["definition"]["version"], latest["version"])
     # 7.1 T3 未填且未提交的旧草稿无缝升级为手动逐次填表；已有记录与已提交快照保持原样。
     if (activity_id == "lesson-7-task-1"
             and not record["answers"].get("manual-record")

@@ -207,7 +207,7 @@ function renderVisibility() {
   document.body.dataset.reveal=S.started?'open':S.mappingSeen?'mapped':'input';
   document.querySelector('.compute-panel').hidden=progressLocksEnabled&&!S.mappingSeen;
   document.querySelector('.result-panel').hidden=!S.started;
-  document.querySelector('.update-section').hidden=!S.started||!S.trainingStarted;
+  document.querySelector('.update-section').hidden=!S.started;
   document.querySelector('.experiment-record').hidden=!S.started;
   document.querySelector('.dataset-panel').hidden=!S.started;
   document.querySelector('footer').hidden=!S.started;

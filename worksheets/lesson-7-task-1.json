@@ -1,6 +1,6 @@
 {
   "activity_id": "lesson-7-task-1",
-  "version": 2,
+  "version": 3,
   "title": "体验 0—1 单层网络 · 学习札记",
   "intro": "先体验，再用实验记录说明自己的发现。",
   "sections": [
@@ -37,6 +37,23 @@
           ],
           "answer": "1",
           "explanation": "这里0表示没有笔迹，1表示有笔迹。图片的正确类别是另一个标签。"
+        }
+      ],
+      "optional": false,
+      "step": 0
+    },
+    {
+      "id": "baseline",
+      "title": "训练前测试",
+      "questions": [
+        {
+          "id": "baseline-record",
+          "type": "text",
+          "prompt": "记录5张固定图片的训练前预测与比例。",
+          "review": false,
+          "required": true,
+          "max_length": 18000,
+          "experiment_record": true
         },
         {
           "id": "weighted-input",
@@ -59,23 +76,6 @@
           ],
           "answer": "1",
           "explanation": "两个输出共享输入，但各有60个权重和一个偏置。"
-        }
-      ],
-      "optional": false,
-      "step": 0
-    },
-    {
-      "id": "baseline",
-      "title": "训练前测试",
-      "questions": [
-        {
-          "id": "baseline-record",
-          "type": "text",
-          "prompt": "记录5张固定图片的训练前预测与比例。",
-          "review": false,
-          "required": true,
-          "max_length": 18000,
-          "experiment_record": true
         },
         {
           "id": "testing-parameters",

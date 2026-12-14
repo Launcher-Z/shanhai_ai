@@ -241,7 +241,10 @@
 .console-metrics .metric-attention dd { color:var(--red); }
 .matrix-panel { background:var(--console-paper); border:1px solid var(--console-rule); border-radius:8px; overflow:hidden; box-shadow:var(--console-shadow); }
 .matrix-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:20px 24px; }
+.matrix-heading-title { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
 .matrix-heading h3 { margin:0; font-size:19px; }
+.matrix-refresh-btn { margin:0; }
+.matrix-refresh-status { font-size:12px; }
 .matrix-legend { display:flex; gap:16px; flex-wrap:wrap; font-size:11px; color:var(--console-muted); }
 .matrix-legend>span { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
 .matrix-legend .status-dot { margin-right:0; }

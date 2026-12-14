@@ -397,15 +397,30 @@
       if (event.key === 'Escape') hideCellTooltip();
     });
   }
-  const activityMatrix = document.querySelector('.activity-matrix');
-  if (activityMatrix) {
-    const tbody = activityMatrix.tBodies[0];
-    const subHeads = [...activityMatrix.querySelectorAll('th.section-col-head')];
+  const overviewRoot = document.getElementById('teacher-overview');
+  if (overviewRoot) {
     let sortCol = null;
     let sortDir = 'none'; // 'none' | 'desc' | 'asc'
+    let activeMatrixTarget = null;
+    let refreshingOverview = false;
+    const MATRIX_TIP_SELECTOR = 'th.section-col-head, a.matrix-state';
+
+    function applyBarFlex(scopeNode) {
+      for (const seg of scopeNode.querySelectorAll('.bar-seg[data-flex]')) {
+        seg.style.flex = `${seg.dataset.flex} 0 0`;
+      }
+    }
 
     function applyMatrixSort() {
+      const matrix = overviewRoot.querySelector('.activity-matrix');
+      if (!matrix) return;
+      const tbody = matrix.tBodies[0];
+      const subHeads = [...matrix.querySelectorAll('th.section-col-head')];
       if (!tbody) return;
+      if (sortCol !== null && sortCol >= subHeads.length) {
+        sortCol = null;
+        sortDir = 'none';
+      }
       const rows = [...tbody.rows];
       rows.sort((a, b) => {
         if (sortCol !== null && sortDir !== 'none') {
@@ -445,9 +460,6 @@
       cellTooltip.style.left = `${Math.round(left)}px`;
       cellTooltip.style.top = `${Math.round(top)}px`;
     }
-
-    let activeMatrixTarget = null;
-    const MATRIX_TIP_SELECTOR = 'th.section-col-head, a.matrix-state';
 
     function renderMatrixTooltip(target) {
       if (!cellTooltip) return;
@@ -511,7 +523,66 @@
       cellTooltip.hidden = true;
     }
 
-    activityMatrix.addEventListener('click', event => {
+    async function refreshOverview(button) {
+      if (refreshingOverview) return;
+      const url = overviewRoot.dataset.refreshUrl;
+      if (!url) return;
+      refreshingOverview = true;
+      const oldScroll = overviewRoot.querySelector('.matrix-scroll');
+      const savedScrollLeft = oldScroll ? oldScroll.scrollLeft : 0;
+      const savedScrollTop = oldScroll ? oldScroll.scrollTop : 0;
+      const statusEl = overviewRoot.querySelector('.matrix-refresh-status');
+      button.disabled = true;
+      button.textContent = '刷新中…';
+      if (statusEl) statusEl.textContent = '';
+      hideMatrixTooltip();
+      try {
+        const response = await fetch(url, {
+          headers: { Accept: 'text/html', 'X-Requested-With': 'fetch' },
+          cache: 'no-store',
+        });
+        if (!response.ok || response.redirected) {
+          throw new Error(response.status === 401 ? '登录已失效，请重新登录。' : '刷新失败，请稍后重试。');
+        }
+        const html = await response.text();
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const nextMetrics = doc.querySelector('.console-metrics');
+        const nextPanel = doc.querySelector('.matrix-panel');
+        if (!nextPanel) throw new Error('返回内容格式异常，请稍后重试。');
+        const curMetrics = overviewRoot.querySelector('.console-metrics');
+        const curPanel = overviewRoot.querySelector('.matrix-panel');
+        if (curMetrics && nextMetrics) curMetrics.replaceWith(nextMetrics);
+        if (curPanel) curPanel.replaceWith(nextPanel);
+        applyBarFlex(overviewRoot);
+        applyMatrixSort();
+        const newScroll = overviewRoot.querySelector('.matrix-scroll');
+        if (newScroll) {
+          newScroll.scrollLeft = savedScrollLeft;
+          newScroll.scrollTop = savedScrollTop;
+          newScroll.addEventListener('scroll', hideMatrixTooltip, { passive: true });
+        }
+        const now = new Date();
+        const stamp = [now.getHours(), now.getMinutes(), now.getSeconds()]
+          .map(n => String(n).padStart(2, '0')).join(':');
+        const nextStatus = overviewRoot.querySelector('.matrix-refresh-status');
+        if (nextStatus) nextStatus.textContent = `已更新 ${stamp}`;
+      } catch (err) {
+        button.disabled = false;
+        button.textContent = '刷新状态';
+        const curStatus = overviewRoot.querySelector('.matrix-refresh-status');
+        if (curStatus) curStatus.textContent = err?.message || '刷新失败，请稍后重试。';
+      } finally {
+        refreshingOverview = false;
+      }
+    }
+
+    overviewRoot.addEventListener('click', event => {
+      const refreshBtn = event.target.closest('[data-matrix-refresh]');
+      if (refreshBtn) {
+        refreshOverview(refreshBtn);
+        return;
+      }
       const btn = event.target.closest('.section-sort-btn');
       if (!btn) return;
       const th = btn.closest('th.section-col-head');
@@ -531,31 +602,31 @@
     });
 
     if (cellTooltip) {
-      activityMatrix.addEventListener('mouseover', event => {
+      overviewRoot.addEventListener('mouseover', event => {
         const target = event.target.closest(MATRIX_TIP_SELECTOR);
         if (target) {
           activeMatrixTarget = target;
           renderMatrixTooltip(target);
         }
       });
-      activityMatrix.addEventListener('mouseout', event => {
+      overviewRoot.addEventListener('mouseout', event => {
         if (!activeMatrixTarget) return;
         const related = event.relatedTarget?.closest?.(MATRIX_TIP_SELECTOR);
         if (related !== activeMatrixTarget) hideMatrixTooltip();
       });
-      activityMatrix.addEventListener('focusin', event => {
+      overviewRoot.addEventListener('focusin', event => {
         const target = event.target.closest(MATRIX_TIP_SELECTOR);
         if (target) {
           activeMatrixTarget = target;
           renderMatrixTooltip(target);
         }
       });
-      activityMatrix.addEventListener('focusout', event => {
+      overviewRoot.addEventListener('focusout', event => {
         if (!activeMatrixTarget) return;
         const related = event.relatedTarget?.closest?.(MATRIX_TIP_SELECTOR);
         if (related !== activeMatrixTarget) hideMatrixTooltip();
       });
-      activityMatrix.closest('.matrix-scroll')?.addEventListener('scroll', hideMatrixTooltip, { passive: true });
+      overviewRoot.querySelector('.matrix-scroll')?.addEventListener('scroll', hideMatrixTooltip, { passive: true });
       window.addEventListener('scroll', hideMatrixTooltip, { passive: true });
       document.addEventListener('keydown', event => {
         if (event.key === 'Escape') hideMatrixTooltip();
